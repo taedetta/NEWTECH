@@ -21,6 +21,10 @@ function canEditGroundSessionHistory(role, userId, session) {
   return role === 'instructor' && session.instructor_id === userId;
 }
 
+function canEditManualBilling(role) {
+  return ['owner', 'admin'].includes(role);
+}
+
 // GET /api/booking-history — completed flights + ground sessions, role-scoped, with totals
 router.get('/', authenticateToken, async (req, res) => {
   try {
@@ -218,9 +222,8 @@ router.patch('/flights/:id', authenticateToken, async (req, res) => {
     }
 
     const dualHrs = dual_instruction_hours != null ? parseFloat(dual_instruction_hours) : undefined;
-    const dateVal = flight_date
-      || (b.start_time ? new Date(b.start_time).toISOString().slice(0, 10) : null)
-      || new Date().toISOString().slice(0, 10);
+    const explicitFlightDate = Object.prototype.hasOwnProperty.call(req.body, 'flight_date')
+      && flight_date !== undefined && flight_date !== null && flight_date !== '';
     const effectiveLessonType = inferLessonType(
       lesson_type !== undefined && lesson_type !== '' && lesson_type !== null ? lesson_type : b.lesson_type,
       b
@@ -232,18 +235,22 @@ router.patch('/flights/:id', authenticateToken, async (req, res) => {
       await client.query('BEGIN');
       inTxn = true;
 
-      const synced = await syncFlightRecord(client, bookingId, {
-        flight_date: dateVal,
+      const syncPatch = {
         hobbs_start: hStart,
         hobbs_end: hEnd,
         tach_start: tStart,
         tach_end: tEnd,
         dual_instruction_hours: dualHrs,
-        lesson_type: effectiveLessonType,
-        aircraft_charge_amount,
-        instruction_charge_amount,
         submitted_by: userId,
-      });
+      };
+      if (explicitFlightDate) syncPatch.flight_date = flight_date;
+      if (canEditManualBilling(role)) {
+        syncPatch.lesson_type = effectiveLessonType;
+        syncPatch.aircraft_charge_amount = aircraft_charge_amount;
+        syncPatch.instruction_charge_amount = instruction_charge_amount;
+      }
+
+      const synced = await syncFlightRecord(client, bookingId, syncPatch);
 
       await client.query('COMMIT');
       inTxn = false;
@@ -285,7 +292,7 @@ router.patch('/ground-sessions/:id', authenticateToken, async (req, res) => {
     if (!groundHours || groundHours <= 0) {
       return res.status(400).json({ error: 'Instruction hours must be greater than 0' });
     }
-    const instrCharge = instruction_charge_amount != null
+    const instrCharge = canEditManualBilling(role) && instruction_charge_amount != null
       ? parseFloat(instruction_charge_amount)
       : (gs.instructor_rate != null
         ? Math.round(groundHours * parseFloat(gs.instructor_rate) * 100) / 100
