@@ -6,6 +6,7 @@ const aircraftDocsDb = require('../db/aircraft-documents');
 const { uploadBuffer } = require('../lib/r2-storage');
 const { getMeterHobbs, getMeterTach } = require('../lib/aircraft-meter');
 const { findBookingsOverlappingDowntime } = require('../lib/downtime-overlap');
+const { parseMeterValue } = require('../lib/meter-validation');
 const { authenticateToken, requireRole, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
@@ -157,6 +158,10 @@ router.patch('/:id/hobbs', authenticateToken, async (req, res) => {
   if (hobbs == null && tach == null) {
     return res.status(400).json({ error: 'hobbs or tach value is required' });
   }
+  const parsedHobbs = hobbs != null ? parseMeterValue(hobbs, 'hobbs') : null;
+  if (parsedHobbs?.error) return res.status(400).json({ error: parsedHobbs.error });
+  const parsedTach = tach != null ? parseMeterValue(tach, 'tach') : null;
+  if (parsedTach?.error) return res.status(400).json({ error: parsedTach.error });
   const client = await pool.connect();
   try {
     const current = await client.query(
@@ -170,12 +175,12 @@ router.patch('/:id/hobbs', authenticateToken, async (req, res) => {
     const vals = [];
     let idx = 1;
     if (hobbs != null) {
-      const hVal = parseFloat(hobbs);
+      const hVal = parsedHobbs.value;
       sets.push(`total_hobbs_hours = $${idx++}`, `current_hobbs = $${idx++}`);
       vals.push(hVal, hVal);
     }
     if (tach != null) {
-      const tVal = parseFloat(tach);
+      const tVal = parsedTach.value;
       sets.push(`total_tach_hours = $${idx++}`, `current_tach = $${idx++}`);
       vals.push(tVal, tVal);
     }
@@ -189,14 +194,14 @@ router.patch('/:id/hobbs', authenticateToken, async (req, res) => {
       await client.query(
         `INSERT INTO aircraft_hours_history (aircraft_id, changed_by, field, old_value, new_value, note, source)
          VALUES ($1, $2, 'hobbs', $3, $4, $5, 'manual_edit')`,
-        [req.params.id, req.user.id, getMeterHobbs(acRow), parseFloat(hobbs), note || null]
+        [req.params.id, req.user.id, getMeterHobbs(acRow), parsedHobbs.value, note || null]
       );
     }
     if (tach != null) {
       await client.query(
         `INSERT INTO aircraft_hours_history (aircraft_id, changed_by, field, old_value, new_value, note, source)
          VALUES ($1, $2, 'tach', $3, $4, $5, 'manual_edit')`,
-        [req.params.id, req.user.id, getMeterTach(acRow), parseFloat(tach), note || null]
+        [req.params.id, req.user.id, getMeterTach(acRow), parsedTach.value, note || null]
       );
     }
     await client.query('COMMIT');

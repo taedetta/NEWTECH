@@ -28,6 +28,7 @@ const {
 const { downtimeOverlapsBooking } = require('../lib/downtime-overlap');
 const { syncCompletedBookingSideEffects } = require('../lib/sync-completed-booking');
 const { overlapWhere } = require('../lib/booking-overlap');
+const { canAccessBooking } = require('../lib/booking-access');
 
 const router = express.Router();
 
@@ -64,12 +65,6 @@ function normBookingUserId(v) {
   if (v === null || v === undefined || v === '') return null;
   const n = parseInt(v, 10);
   return Number.isNaN(n) ? null : n;
-}
-
-/** Who may view/update/cancel a booking (staff or assigned participant). */
-function canAccessBooking(user, booking) {
-  if (['owner', 'admin', 'maintenance'].includes(user.role)) return true;
-  return user.id === booking.instructor_id || user.id === booking.student_id;
 }
 
 async function deriveBookingType(client, studentId, instructorId) {

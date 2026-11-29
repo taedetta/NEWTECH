@@ -14,6 +14,7 @@ const { syncInstructorHoursFromFlight } = require('../lib/sync-instructor-hours'
 const { computeFlightCharges } = require('../lib/flight-charges');
 const { syncFlightRecord } = require('../lib/sync-flight-record');
 const { getMeterHobbs, getMeterTach, applyAircraftMeterReadings } = require('../lib/aircraft-meter');
+const { canAccessBooking } = require('../lib/booking-access');
 
 const router = express.Router();
 
@@ -508,6 +509,9 @@ router.get('/:id', authenticateToken, async (req, res) => {
       WHERE b.id = $1
     `, [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Booking not found' });
+    if (!canAccessBooking(req.user, result.rows[0])) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
     res.json(result.rows[0]);
   } catch (err) {
     const ts = new Date().toISOString();
