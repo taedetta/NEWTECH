@@ -39,16 +39,34 @@ const {
 } = require('../lib/aircraft-meter');
 
 function testRequiredEmailPreferences() {
-  assert.strictEqual(isRequiredEmailType(EMAIL_TYPES.password_reset), true);
-  assert.strictEqual(WRITABLE_PREF_COLUMNS.includes(EMAIL_TYPES.password_reset), false);
-  assert.strictEqual(rowToPrefs({ password_reset: false }).password_reset, true);
+  const requiredTypes = [
+    EMAIL_TYPES.password_reset,
+    EMAIL_TYPES.account_approved,
+    EMAIL_TYPES.account_rejected,
+    EMAIL_TYPES.signup_pending,
+    EMAIL_TYPES.account_invite,
+    EMAIL_TYPES.profile_change,
+    EMAIL_TYPES.welcome,
+  ];
+  for (const type of requiredTypes) {
+    assert.strictEqual(isRequiredEmailType(type), true);
+    assert.strictEqual(WRITABLE_PREF_COLUMNS.includes(type), false);
+    assert.strictEqual(rowToPrefs({ [type]: false })[type], true);
+  }
 
   const catalogTypes = getPreferenceCatalog('student', false).flatMap((category) => category.types.map((type) => type.key));
-  assert.strictEqual(catalogTypes.includes(EMAIL_TYPES.password_reset), false);
+  for (const type of requiredTypes) {
+    assert.strictEqual(catalogTypes.includes(type), false);
+  }
 
   const email = appendUnsubscribeFooter('<p>Reset</p>', 'Reset', 42, EMAIL_TYPES.password_reset);
   assert.strictEqual(email.html, '<p>Reset</p>');
   assert.strictEqual(email.text, 'Reset');
+
+  const textOnlyEmail = appendUnsubscribeFooter(null, 'Endorsement body', 42, EMAIL_TYPES.endorsement_expiry);
+  assert.strictEqual(textOnlyEmail.html, null);
+  assert.match(textOnlyEmail.text, /Endorsement body/);
+  assert.match(textOnlyEmail.text, /Unsubscribe from Endorsement expiry alerts/);
 }
 
 function testUnsubscribeTokenScope() {
@@ -59,6 +77,7 @@ function testUnsubscribeTokenScope() {
   });
 
   assert.throws(() => signUnsubscribeToken(42, EMAIL_TYPES.password_reset), /Invalid unsubscribe type/);
+  assert.throws(() => signUnsubscribeToken(42, EMAIL_TYPES.profile_change), /Invalid unsubscribe type/);
 
   const url = new URL(buildUnsubscribeUrl(42, EMAIL_TYPES.booking_cancelled));
   const verified = verifyUnsubscribeToken(url.searchParams.get('token'));
