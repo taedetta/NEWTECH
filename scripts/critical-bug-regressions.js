@@ -32,6 +32,7 @@ const { shouldRunUpdateConflictCheck } = require('../routes/bookings-routes');
 const { instructorHourRatesForUpdate } = require('../routes/instructor-hours');
 const { parseStrictNumber, parsePositiveNumber } = require('../lib/strict-number');
 const { getAppEnv } = require('../lib/app-env');
+const { defaultDualInstructionHours } = require('../lib/flight-charges');
 const {
   applyAircraftMeterReadings,
   reconcileAircraftMeterForFlightEdit,
@@ -77,6 +78,24 @@ function testBookingDateShift() {
   const shifted = shiftBookingTimesToFlightDate(booking, '2026-08-03');
   assert.strictEqual(shifted.startTime.toISOString(), '2026-08-03T18:30:00.000Z');
   assert.strictEqual(shifted.endTime.toISOString(), '2026-08-03T20:00:00.000Z');
+}
+
+function testDualInstructionDefaults() {
+  assert.strictEqual(defaultDualInstructionHours({
+    bookingType: 'dual',
+    lessonType: 'Dual Instruction',
+    hobbsDelta: 1.3,
+  }), 1.3);
+  assert.strictEqual(defaultDualInstructionHours({
+    bookingType: 'student_solo',
+    lessonType: 'Solo',
+    hobbsDelta: 1.3,
+  }), 0);
+  assert.strictEqual(defaultDualInstructionHours({
+    bookingType: 'dual',
+    lessonType: 'Discovery Flight',
+    hobbsDelta: 0.4,
+  }), 0);
 }
 
 function testBookingConflictDecision() {
@@ -1478,6 +1497,7 @@ async function main() {
   testRequiredEmailPreferences();
   testUnsubscribeTokenScope();
   testBookingDateShift();
+  testDualInstructionDefaults();
   testBookingConflictDecision();
   testInstructorRatePreservation();
   testStrictNumberValidation();
