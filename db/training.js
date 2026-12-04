@@ -456,6 +456,23 @@ async function completeStageMilestone({ studentId, stageId, enrollmentId, comple
        WHERE ps.program_id = $2
          AND ps.order_index < $3
          AND mc.id IS NULL
+         AND NOT (
+           EXISTS (
+             SELECT 1 FROM stage_maneuvers sm
+             WHERE sm.stage_id = ps.id
+           )
+           AND NOT EXISTS (
+             SELECT 1
+             FROM stage_maneuvers sm
+             LEFT JOIN student_maneuver_progress smp
+               ON smp.maneuver_id = sm.id
+              AND smp.student_id = $1
+              AND smp.source = $4
+              AND smp.status IN ('proficient','completed')
+             WHERE sm.stage_id = ps.id
+               AND smp.id IS NULL
+           )
+         )
        LIMIT 1`,
       [studentId, enroll.program_id, stage.order_index, getAppEnv()]
     );

@@ -1268,6 +1268,16 @@ function testTrainingProgressIntegrityGuards() {
       && trainingRouteSrc.includes('if (err.status) return res.status(err.status).json({ error: err.message })'),
     'training progress routes must reject unrelated maneuvers with a client error'
   );
+
+  assert(
+    trainingDbSrc.includes('LEFT JOIN student_maneuver_progress smp')
+      && trainingDbSrc.includes("smp.status IN ('proficient','completed')")
+      && trainingDbSrc.includes('AND smp.id IS NULL')
+      && trainingRouteSrc.includes('LEFT JOIN student_maneuver_progress smp')
+      && trainingRouteSrc.includes("smp.status IN ('proficient','completed')")
+      && trainingRouteSrc.includes('AND smp.id IS NULL'),
+    'stage progression prerequisites must treat prior maneuver-complete stages as complete when milestone rows are missing'
+  );
 }
 
 function testStagingQaFixturesUseCurrentSource() {
