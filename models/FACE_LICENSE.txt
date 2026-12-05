@@ -1,0 +1,23 @@
+Creative Commons Attribution 4.0 International
+
+This dataset is licensed under CC BY 4.0.
+
+  https://creativecommons.org/licenses/by/4.0/
+  https://creativecommons.org/licenses/by/4.0/legalcode
+
+Credit: FaceNinja (https://faceninja.net/)
+
+You are free to share and adapt the material, including commercially, if you
+give appropriate credit, provide a link to the licence, and indicate if
+changes were made.
+
+Suggested credit:
+"Sample head by FaceNinja (https://faceninja.net/), CC BY 4.0."
+
+The people shown are fictional. The source photographs do not depict a real
+person, and the heads are not a likeness of anyone. Do not present a sample
+as a real, identifiable person.
+
+Using MetaHuman assets in Unreal Engine remains subject to Epic Games' own
+licence terms for MetaHuman. ARKit is a trademark of Apple Inc. MetaHuman
+and Unreal Engine are trademarks of Epic Games, Inc.
