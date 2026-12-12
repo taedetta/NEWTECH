@@ -77,6 +77,16 @@ function testBookingDateShift() {
   const shifted = shiftBookingTimesToFlightDate(booking, '2026-08-03');
   assert.strictEqual(shifted.startTime.toISOString(), '2026-08-03T18:30:00.000Z');
   assert.strictEqual(shifted.endTime.toISOString(), '2026-08-03T20:00:00.000Z');
+
+  const eveningEasternBooking = {
+    start_time: '2026-08-02T01:00:00.000Z',
+    end_time: '2026-08-02T02:30:00.000Z',
+  };
+  assert.strictEqual(shiftBookingTimesToFlightDate(eveningEasternBooking, '2026-08-01'), null);
+
+  const shiftedEvening = shiftBookingTimesToFlightDate(eveningEasternBooking, '2026-08-03');
+  assert.strictEqual(shiftedEvening.startTime.toISOString(), '2026-08-04T01:00:00.000Z');
+  assert.strictEqual(shiftedEvening.endTime.toISOString(), '2026-08-04T02:30:00.000Z');
 }
 
 function testBookingConflictDecision() {
